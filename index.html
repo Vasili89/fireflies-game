@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Светлячки</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@500;700&family=Nunito:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#dde5f4; --bg-glow:#c6d2ea; --board:#c4cfe6; --grid:#00000010;
+  --wall:#7d8bb0; --wall-edge:#6a7799; --text:#18203a; --muted:#56617f;
+  --btn:#ffffff99; --btn-line:#00000014; --veil:#dde5f4e8; --card:#eef2fa;
+  color-scheme:light;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0a1230; --bg-glow:#16255a; --board:#101a40; --grid:#ffffff09;
+    --wall:#233266; --wall-edge:#1a2652; --text:#e9eeff; --muted:#8e9ac6;
+    --btn:#ffffff10; --btn-line:#ffffff18; --veil:#0a1230e6; --card:#131e48;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0a1230; --bg-glow:#16255a; --board:#101a40; --grid:#ffffff09;
+  --wall:#233266; --wall-edge:#1a2652; --text:#e9eeff; --muted:#8e9ac6;
+  --btn:#ffffff10; --btn-line:#ffffff18; --veil:#0a1230e6; --card:#131e48;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{
+  background:radial-gradient(120% 70% at 50% 0%, var(--bg-glow), var(--bg) 70%);
+  background-color:var(--bg);
+  color:var(--text);
+  font-family:"Nunito",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  overflow:hidden; user-select:none; -webkit-user-select:none;
+  -webkit-tap-highlight-color:transparent; touch-action:none;
+}
+#sky{position:fixed;inset:0;pointer-events:none}
+#app{position:relative;height:100%;display:flex;flex-direction:column;align-items:center;padding:14px 16px 16px;gap:10px}
+header{width:100%;max-width:520px;display:flex;align-items:baseline;justify-content:space-between}
+h1{font-family:"Comfortaa","Nunito",sans-serif;font-weight:700;font-size:26px;margin:0;letter-spacing:.2px}
+#lvl{font-family:"Comfortaa","Nunito",sans-serif;font-size:15px;color:var(--muted)}
+#hud{width:100%;max-width:520px;display:flex;justify-content:space-between;font-size:15px;color:var(--muted)}
+#hud b{color:var(--text);font-weight:700}
+#tip{min-height:42px;max-width:440px;text-align:center;font-size:15px;line-height:1.4;color:var(--muted);transition:opacity .4s}
+#stage{flex:1;width:100%;display:flex;align-items:center;justify-content:center;min-height:0}
+#board{position:relative;background:var(--board);border-radius:22px;
+  box-shadow:inset 0 0 0 1px var(--btn-line), 0 20px 60px -20px #0006}
+.wall{position:absolute;border-radius:28%;
+  background:linear-gradient(160deg,var(--wall),var(--wall-edge));
+  box-shadow:inset 0 2px 0 #ffffff14, 0 3px 0 #00000030}
+.home{position:absolute;border-radius:50%;border:2px solid var(--c);
+  opacity:.55;transition:opacity .3s, box-shadow .3s, transform .3s;
+  display:flex;align-items:center;justify-content:center}
+.home::after{content:"";width:22%;height:22%;border-radius:50%;background:var(--c);opacity:.6}
+.home.lit{opacity:1;box-shadow:0 0 18px 4px var(--c), inset 0 0 12px var(--c);transform:scale(1.06)}
+.orb{position:absolute;left:0;top:0;will-change:transform;z-index:3}
+.core{width:100%;height:100%;border-radius:50%;
+  background:radial-gradient(circle at 40% 35%, #fff 0 18%, var(--c) 46%, color-mix(in srgb, var(--c) 40%, transparent) 72%, transparent 74%);
+  filter:drop-shadow(0 0 8px var(--c)) drop-shadow(0 0 18px var(--c));
+  animation:breathe 2.6s ease-in-out infinite}
+.orb:nth-child(2n) .core{animation-delay:-.9s}
+.orb:nth-child(3n) .core{animation-delay:-1.7s}
+@keyframes breathe{0%,100%{transform:scale(.92);opacity:.9}50%{transform:scale(1.04);opacity:1}}
+.win .core{animation:celebrate .7s ease-in-out infinite alternate}
+@keyframes celebrate{from{transform:scale(1)}to{transform:scale(1.18)}}
+.spark{position:absolute;border-radius:50%;background:var(--c);pointer-events:none;z-index:2;
+  box-shadow:0 0 8px var(--c);opacity:0;animation:spark .7s ease-out forwards}
+@keyframes spark{0%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(.2)}}
+nav{display:flex;gap:10px}
+nav button,.big{
+  font:inherit;font-size:20px;color:var(--text);background:var(--btn);
+  border:1px solid var(--btn-line);border-radius:16px;
+  min-width:56px;height:52px;padding:0 14px;cursor:pointer;
+  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  transition:transform .12s}
+nav button:active,.big:active{transform:scale(.94)}
+button:focus-visible{outline:2px solid #ffc94d;outline-offset:2px}
+.big{font-size:17px;font-weight:700;height:50px;padding:0 22px}
+.big.primary{background:#ffc94d;color:#2a1d00;border-color:transparent}
+.veil{position:fixed;inset:0;background:var(--veil);display:none;align-items:center;justify-content:center;z-index:10;padding:20px}
+.veil.show{display:flex;animation:fade .3s ease}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.card{background:var(--card);border:1px solid var(--btn-line);border-radius:26px;padding:26px 24px;text-align:center;max-width:380px;width:100%}
+.card h2{font-family:"Comfortaa","Nunito",sans-serif;margin:0 0 8px;font-size:28px}
+.card p{margin:0 0 18px;color:var(--muted);line-height:1.45}
+.stars{font-size:42px;letter-spacing:6px;margin:6px 0 10px}
+.stars span{color:var(--btn-line);display:inline-block}
+.stars span.on{color:#ffc94d;text-shadow:0 0 16px #ffc94d99;animation:pop .45s cubic-bezier(.3,1.6,.5,1) both}
+.stars span.on:nth-child(2){animation-delay:.15s}.stars span.on:nth-child(3){animation-delay:.3s}
+@keyframes pop{from{transform:scale(0)}to{transform:scale(1)}}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+#grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;max-height:56vh;overflow-y:auto;padding:4px;margin-bottom:16px}
+#grid button{font:inherit;font-weight:700;font-size:16px;aspect-ratio:1;border-radius:14px;border:1px solid var(--btn-line);
+  background:var(--btn);color:var(--text);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+#grid button small{font-size:10px;color:#ffc94d;letter-spacing:1px}
+#grid button:disabled{opacity:.35;cursor:default}
+#grid button.cur{border-color:#ffc94d}
+@media (prefers-reduced-motion: reduce){
+  .core,.win .core{animation:none}
+}
+</style>
+</head>
+<body>
+<canvas id="sky"></canvas>
+<div id="app">
+  <header><h1>Светлячки</h1><span id="lvl"></span></header>
+  <div id="hud"><span>Ходы: <b id="moves">0</b></span><span>Лучший путь: <b id="par">–</b></span></div>
+  <div id="tip"></div>
+  <div id="stage"><div id="board"></div></div>
+  <nav>
+    <button id="bUndo" aria-label="Отменить ход" title="Отменить ход (Z)">↶</button>
+    <button id="bReset" aria-label="Начать уровень заново" title="Заново (R)">⟲</button>
+    <button id="bHint" aria-label="Подсказка" title="Подсказка (H)">💡</button>
+    <button id="bLevels" aria-label="Уровни" title="Уровни">▦</button>
+    <button id="bSound" aria-label="Звук">🔊</button>
+  </nav>
+</div>
+
+<div class="veil" id="winVeil"><div class="card">
+  <h2 id="winTitle">Светло!</h2>
+  <div class="stars" id="winStars"><span>★</span><span>★</span><span>★</span></div>
+  <p id="winText"></p>
+  <div class="row"><button class="big" id="bAgain">Ещё раз</button><button class="big primary" id="bNext">Дальше</button></div>
+</div></div>
+
+<div class="veil" id="lvVeil"><div class="card">
+  <h2>Уровни</h2>
+  <div id="grid"></div>
+  <button class="big" id="bClose">Закрыть</button>
+</div></div>
+
+<script>
+(() => {
+const LEVELS = 60;
+const COLORS = ['#ffc94d', '#5cf2b5', '#c49bff'];
+const DIRS = { L: [-1, 0], R: [1, 0], U: [0, -1], D: [0, 1] };
+const $ = s => document.querySelector(s);
+const board = $('#board');
+
+/* ---------- Telegram Mini App (если открыто в Telegram) ---------- */
+const tg = window.Telegram && window.Telegram.WebApp;
+if (tg) { try { tg.ready(); tg.expand(); tg.disableVerticalSwipes && tg.disableVerticalSwipes(); } catch (e) {} }
+const haptic = t => { try { tg && tg.HapticFeedback && tg.HapticFeedback.impactOccurred(t); } catch (e) {} };
+
+/* ---------- Сохранение ---------- */
+const STORE = 'svetlyachki.v1';
+let save = { stars: {}, mute: false, last: 0 };
+try { const s = JSON.parse(localStorage.getItem(STORE)); if (s) save = Object.assign(save, s); } catch (e) {}
+const persist = () => { try { localStorage.setItem(STORE, JSON.stringify(save)); } catch (e) {} };
+const firstUnsolved = () => { let i = 0; while (save.stars[i]) i++; return i; };
+
+/* ---------- Механика ---------- */
+function rng(seed) {
+  return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+    let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+}
+const enc = p => { let k = 0, m = 1; for (const v of p) { k += v * m; m *= 64; } return k; };
+
+// Все светлячки летят разом, пока не упрутся в камень, край или друг в друга
+function slide(lv, pos, dir) {
+  const [dx, dy] = DIRS[dir], w = lv.w, h = lv.h;
+  const proj = i => (pos[i] % w) * dx + ((pos[i] / w) | 0) * dy;
+  const order = pos.map((_, i) => i).sort((a, b) => proj(b) - proj(a));
+  const res = pos.slice(), occ = new Set();
+  for (const i of order) {
+    let x = pos[i] % w, y = (pos[i] / w) | 0;
+    for (;;) {
+      const nx = x + dx, ny = y + dy;
+      if (nx < 0 || ny < 0 || nx >= w || ny >= h) break;
+      const ni = ny * w + nx;
+      if (lv.walls[ni] || occ.has(ni)) break;
+      x = nx; y = ny;
+    }
+    res[i] = y * w + x; occ.add(res[i]);
+  }
+  return res;
+}
+
+function layersFrom(lv, start, limit) {
+  const seen = new Set([enc(start)]);
+  let frontier = [start]; const layers = [[start]];
+  for (let d = 1; d <= limit && frontier.length; d++) {
+    const next = [];
+    for (const s of frontier) for (const dir of 'LRUD') {
+      const t = slide(lv, s, dir), k = enc(t);
+      if (!seen.has(k)) { seen.add(k); next.push(t); }
+    }
+    if (next.length) layers.push(next);
+    frontier = next;
+  }
+  return layers;
+}
+
+// Первый ход кратчайшего пути до цели (или null, если путь отсюда не существует)
+function firstMove(lv, start, goal) {
+  const gk = enc(goal), sk = enc(start);
+  if (sk === gk) return null;
+  const seen = new Set([sk]); let frontier = [[start, null]];
+  while (frontier.length) {
+    const next = [];
+    for (const [s, f] of frontier) for (const dir of 'LRUD') {
+      const t = slide(lv, s, dir), k = enc(t);
+      if (seen.has(k)) continue; seen.add(k);
+      const fm = f || dir;
+      if (k === gk) return fm;
+      next.push([t, fm]);
+    }
+    frontier = next;
+  }
+  return null;
+}
+
+// Уровни генерируются детерминированно и всегда проверены на решаемость
+function generate(idx) {
+  const r = rng(idx * 7919 + 101);
+  const size = idx < 4 ? 5 : idx < 12 ? 6 : idx < 30 ? 7 : 8;
+  const n = idx < 4 ? 1 : idx < 16 ? 2 : 3;
+  const want = n === 1 ? 2 + idx
+             : n === 2 ? Math.min(10, 4 + ((idx - 4) / 3 | 0))
+             : Math.min(13, 6 + ((idx - 16) / 4 | 0));
+  let best = null;
+  for (let a = 0; a < 400; a++) {
+    const w = size, h = size, walls = new Uint8Array(w * h);
+    const dens = 0.1 + r() * 0.12;
+    for (let i = 0; i < w * h; i++) if (r() < dens) walls[i] = 1;
+    const free = [];
+    for (let i = 0; i < w * h; i++) if (!walls[i]) free.push(i);
+    if (free.length < n + 6) continue;
+    for (let i = free.length - 1; i > 0; i--) { const j = (r() * (i + 1)) | 0; [free[i], free[j]] = [free[j], free[i]]; }
+    const start = free.slice(0, n), lv = { w, h, walls };
+    const layers = layersFrom(lv, start, want);
+    const ok = s => s.every(p => !start.includes(p));
+    for (let d = layers.length - 1; d >= Math.max(1, want - 1); d--) {
+      const c = layers[d].filter(ok);
+      if (c.length) return { w, h, walls, start, goal: c[(r() * c.length) | 0], par: d };
+    }
+    const top = layers.length - 1;
+    if (top >= 1 && (!best || top > best.par)) {
+      const c = layers[top].filter(ok);
+      if (c.length) best = { w, h, walls, start, goal: c[(r() * c.length) | 0], par: top };
+    }
+  }
+  return best;
+}
+
+/* ---------- Звук ---------- */
+let actx = null;
+const PENTA = [523.25, 587.33, 659.25, 783.99, 880, 1046.5];
+function tone(f, dur = .25, vol = .08, type = 'sine', delay = 0) {
+  if (save.mute) return;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const t = actx.currentTime + delay, o = actx.createOscillator(), g = actx.createGain();
+    o.type = type; o.frequency.value = f;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .015);
+    g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g).connect(actx.destination); o.start(t); o.stop(t + dur + .05);
+  } catch (e) {}
+}
+
+/* ---------- Состояние ---------- */
+const cache = {};
+let idx = 0, L, pos, hist, moves, busy = false, won = false, cs = 40;
+let els = { orbs: [], homes: [] };
+
+function load(i) {
+  idx = Math.max(0, Math.min(LEVELS - 1, i));
+  L = cache[idx] || (cache[idx] = generate(idx));
+  pos = L.start.slice(); hist = []; moves = 0; won = false; busy = false;
+  save.last = idx; persist();
+  build(); hud(); tipFor();
+}
+
+function tipFor(text) {
+  const t = $('#tip');
+  if (text) { t.textContent = text; return; }
+  t.textContent =
+    idx === 0 ? 'Проведи пальцем в любую сторону. Светлячок летит, пока не упрётся.' :
+    idx === 1 ? 'Остановиться можно только у камня или края. Доведи его до фонарика.' :
+    idx === 4 ? 'Теперь их двое — и летят они одновременно. Каждому нужен фонарик своего цвета.' :
+    idx === 16 ? 'Трое. Светлячки могут упираться друг в друга — используй это.' :
+    '';
+}
+
+function hud() {
+  $('#lvl').textContent = `Уровень ${idx + 1}`;
+  $('#moves').textContent = moves;
+  $('#par').textContent = L.par;
+  $('#bSound').textContent = save.mute ? '🔇' : '🔊';
+}
+
+const xy = p => [(p % L.w) * cs, ((p / L.w) | 0) * cs];
+
+function build() {
+  const st = $('#stage').getBoundingClientRect();
+  const side = Math.min(st.width, st.height, 540);
+  cs = Math.floor(side / L.w);
+  const W = cs * L.w;
+  board.innerHTML = '';
+  board.className = '';
+  Object.assign(board.style, {
+    width: W + 'px', height: cs * L.h + 'px',
+    backgroundImage: `radial-gradient(circle, var(--grid) 0 ${Math.max(1.5, cs * .05)}px, transparent ${Math.max(2, cs * .06)}px)`,
+    backgroundSize: `${cs}px ${cs}px`
+  });
+  for (let i = 0; i < L.w * L.h; i++) if (L.walls[i]) {
+    const d = document.createElement('div'); d.className = 'wall';
+    const [x, y] = xy(i), m = cs * .07;
+    Object.assign(d.style, { left: x + m + 'px', top: y + m + 'px', width: cs - 2 * m + 'px', height: cs - 2 * m + 'px' });
+    board.appendChild(d);
+  }
+  els.homes = L.goal.map((g, i) => {
+    const d = document.createElement('div'); d.className = 'home';
+    const [x, y] = xy(g), s = cs * .68;
+    d.style.setProperty('--c', COLORS[i]);
+    Object.assign(d.style, { left: x + (cs - s) / 2 + 'px', top: y + (cs - s) / 2 + 'px', width: s + 'px', height: s + 'px' });
+    board.appendChild(d); return d;
+  });
+  els.orbs = pos.map((p, i) => {
+    const d = document.createElement('div'); d.className = 'orb';
+    d.style.setProperty('--c', COLORS[i]);
+    const s = cs * .62; d.style.width = d.style.height = s + 'px';
+    d.innerHTML = '<div class="core"></div>';
+    board.appendChild(d); return d;
+  });
+  place(null);
+}
+
+function place(prev) {
+  const s = cs * .62, off = (cs - s) / 2;
+  let maxT = 0;
+  pos.forEach((p, i) => {
+    const el = els.orbs[i], [x, y] = xy(p);
+    let t = 0;
+    if (prev) {
+      const dist = Math.abs(prev[i] % L.w - p % L.w) + Math.abs(((prev[i] / L.w) | 0) - ((p / L.w) | 0));
+      t = dist ? 110 + dist * 60 : 0; maxT = Math.max(maxT, t);
+      if (dist) trail(prev[i], p, i, t);
+    }
+    el.style.transition = t ? `transform ${t}ms cubic-bezier(.25,.8,.3,1)` : 'none';
+    el.style.transform = `translate(${x + off}px, ${y + off}px)`;
+  });
+  return maxT;
+}
+
+function trail(a, b, ci, t) {
+  const ax = a % L.w, ay = (a / L.w) | 0, bx = b % L.w, by = (b / L.w) | 0;
+  const steps = Math.abs(bx - ax) + Math.abs(by - ay);
+  const sx = Math.sign(bx - ax), sy = Math.sign(by - ay);
+  for (let k = 0; k < steps * 2; k++) {
+    const f = k / 2, px = (ax + sx * f) * cs + cs / 2, py = (ay + sy * f) * cs + cs / 2;
+    const sz = cs * (.08 + Math.random() * .08);
+    const d = document.createElement('div'); d.className = 'spark';
+    d.style.setProperty('--c', COLORS[ci]);
+    Object.assign(d.style, {
+      width: sz + 'px', height: sz + 'px',
+      left: px - sz / 2 + (Math.random() - .5) * cs * .25 + 'px',
+      top: py - sz / 2 + (Math.random() - .5) * cs * .25 + 'px',
+      animationDelay: (f / steps) * t * .8 + 'ms'
+    });
+    board.appendChild(d);
+    setTimeout(() => d.remove(), t + 800);
+  }
+}
+
+function refreshHomes(chime) {
+  let all = true;
+  pos.forEach((p, i) => {
+    const on = p === L.goal[i];
+    if (on && chime && !els.homes[i].classList.contains('lit')) tone(PENTA[i + 3], .6, .06, 'triangle');
+    els.homes[i].classList.toggle('lit', on);
+    if (!on) all = false;
+  });
+  return all;
+}
+
+function move(dir) {
+  if (busy || won || !L) return;
+  const next = slide(L, pos, dir);
+  if (enc(next) === enc(pos)) {
+    const [dx, dy] = DIRS[dir];
+    board.animate([{ transform: 'translate(0,0)' }, { transform: `translate(${dx * 5}px,${dy * 5}px)` }, { transform: 'translate(0,0)' }], { duration: 170 });
+    tone(140, .12, .07, 'sine'); haptic('light');
+    return;
+  }
+  hist.push(pos); const prev = pos; pos = next; moves++;
+  const t = place(prev); busy = true; hud(); tipFor();
+  tone(PENTA[(Math.random() * 3) | 0], .3, .05); haptic('light');
+  setTimeout(() => {
+    busy = false;
+    if (refreshHomes(true)) win();
+  }, t);
+}
+
+function win() {
+  won = true; board.classList.add('win'); haptic('heavy');
+  [0, 2, 4, 5].forEach((n, k) => tone(PENTA[n], .7, .07, 'triangle', k * .12));
+  const stars = moves <= L.par ? 3 : moves <= L.par + 2 ? 2 : 1;
+  save.stars[idx] = Math.max(save.stars[idx] || 0, stars); persist();
+  setTimeout(() => {
+    $('#winTitle').textContent = stars === 3 ? 'Идеально!' : 'Светло!';
+    [...$('#winStars').children].forEach((s, i) => s.className = i < stars ? 'on' : '');
+    $('#winText').textContent = stars === 3
+      ? `${moves} ${word(moves)} — самый короткий путь.`
+      : `${moves} ${word(moves)}. Можно справиться за ${L.par}.`;
+    $('#bNext').style.display = idx < LEVELS - 1 ? '' : 'none';
+    if (idx === LEVELS - 1) $('#winText').textContent += ' Это был последний уровень — ты осветил всю поляну.';
+    $('#winVeil').classList.add('show');
+    $('#bNext').focus();
+  }, 750);
+}
+const word = n => { const a = n % 10, b = n % 100;
+  return a === 1 && b !== 11 ? 'ход' : a >= 2 && a <= 4 && (b < 12 || b > 14) ? 'хода' : 'ходов'; };
+
+function undo() {
+  if (busy || won || !hist.length) return;
+  const prev = pos; pos = hist.pop(); moves++;
+  const t = place(prev); busy = true; hud();
+  setTimeout(() => { busy = false; refreshHomes(false); }, t);
+}
+
+function hint() {
+  if (busy || won) return;
+  const m = firstMove(L, pos, L.goal);
+  if (!m) { tipFor('Отсюда уже не выбраться — отмени ход или начни заново.'); tone(160, .3, .06); return; }
+  const names = { L: 'влево ←', R: 'вправо →', U: 'вверх ↑', D: 'вниз ↓' };
+  tipFor(`Попробуй ${names[m]}`);
+}
+
+/* ---------- Меню уровней ---------- */
+function openLevels() {
+  const g = $('#grid'); g.innerHTML = '';
+  const open = firstUnsolved();
+  for (let i = 0; i < LEVELS; i++) {
+    const b = document.createElement('button');
+    const st = save.stars[i] || 0;
+    b.innerHTML = `${i + 1}<small>${'★'.repeat(st)}</small>`;
+    b.disabled = i > open;
+    if (i === idx) b.className = 'cur';
+    b.onclick = () => { $('#lvVeil').classList.remove('show'); load(i); };
+    g.appendChild(b);
+  }
+  $('#lvVeil').classList.add('show');
+}
+
+/* ---------- Управление ---------- */
+let sx = 0, sy = 0, tracking = false, fired = false;
+const veilOpen = () => document.querySelector('.veil.show');
+window.addEventListener('pointerdown', e => {
+  if (veilOpen() || e.target.closest('button')) return;
+  tracking = true; fired = false; sx = e.clientX; sy = e.clientY;
+});
+window.addEventListener('pointermove', e => {
+  if (!tracking || fired) return;
+  const dx = e.clientX - sx, dy = e.clientY - sy;
+  if (Math.hypot(dx, dy) > 28) { fired = true; move(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'R' : 'L') : (dy > 0 ? 'D' : 'U')); }
+});
+window.addEventListener('pointerup', () => tracking = false);
+window.addEventListener('pointercancel', () => tracking = false);
+
+window.addEventListener('keydown', e => {
+  if (veilOpen()) { if (e.key === 'Escape') $('#lvVeil').classList.remove('show'); return; }
+  const k = e.key.toLowerCase();
+  const map = { arrowleft: 'L', a: 'L', 'ф': 'L', arrowright: 'R', d: 'R', 'в': 'R', arrowup: 'U', w: 'U', 'ц': 'U', arrowdown: 'D', s: 'D', 'ы': 'D' };
+  if (map[k]) { e.preventDefault(); move(map[k]); }
+  else if (k === 'z' || k === 'я' || k === 'backspace') undo();
+  else if (k === 'r' || k === 'к') load(idx);
+  else if (k === 'h' || k === 'р') hint();
+});
+
+$('#bUndo').onclick = undo;
+$('#bReset').onclick = () => load(idx);
+$('#bHint').onclick = hint;
+$('#bLevels').onclick = openLevels;
+$('#bClose').onclick = () => $('#lvVeil').classList.remove('show');
+$('#bSound').onclick = () => { save.mute = !save.mute; persist(); hud(); };
+$('#bAgain').onclick = () => { $('#winVeil').classList.remove('show'); load(idx); };
+$('#bNext').onclick = () => { $('#winVeil').classList.remove('show'); load(idx + 1); };
+
+let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (L) { build(); refreshHomes(false); if (won) board.classList.add('win'); } }, 120); });
+
+/* ---------- Ночное небо ---------- */
+const sky = $('#sky'), ctx = sky.getContext('2d');
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let motes = [];
+function sizeSky() {
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  sky.width = innerWidth * dpr; sky.height = innerHeight * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  motes = Array.from({ length: 26 }, () => ({
+    x: Math.random() * innerWidth, y: Math.random() * innerHeight,
+    r: .8 + Math.random() * 1.8, vx: (Math.random() - .5) * .15, vy: -.05 - Math.random() * .15,
+    p: Math.random() * 6.28, c: COLORS[(Math.random() * 3) | 0]
+  }));
+}
+function drawSky(t) {
+  ctx.clearRect(0, 0, innerWidth, innerHeight);
+  for (const m of motes) {
+    if (!reduce) { m.x += m.vx; m.y += m.vy; if (m.y < -10) { m.y = innerHeight + 10; m.x = Math.random() * innerWidth; } }
+    const a = .25 + .25 * Math.sin(t / 900 + m.p);
+    ctx.globalAlpha = a; ctx.fillStyle = m.c;
+    ctx.shadowColor = m.c; ctx.shadowBlur = 8;
+    ctx.beginPath(); ctx.arc(m.x, m.y, m.r, 0, 6.28); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  requestAnimationFrame(drawSky);
+}
+sizeSky(); window.addEventListener('resize', sizeSky); requestAnimationFrame(drawSky);
+
+/* ---------- Старт ---------- */
+requestAnimationFrame(() => load(Math.min(save.last || 0, firstUnsolved())));
+})();
+</script>
+</body>
+</html>
